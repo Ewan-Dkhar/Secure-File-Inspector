@@ -2,9 +2,13 @@
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Scanner;
+import java.util.Set;
 
 public class ScanFiles {
+    private Set<Path> infectedFiles = new HashSet<>();
 
     private enum RiskLevel {
         EMAIL("MEDIUM"), PHONE("HIGH"), CREDIT_CARD("HIGH"), MALICIOUS("HIGH");
@@ -42,6 +46,8 @@ public class ScanFiles {
             String line = lines.get(i);
             List<String> regex_matches = pe.scanLine(line);
 
+            if(regex_matches.size()>0) infectedFiles.add(path);
+
             for (String patternType : regex_matches) {
                 String riskLevel = "";
                 switch (patternType) {
@@ -73,6 +79,7 @@ public class ScanFiles {
 
     public void search(Path p){
         try {
+            Scanner sc = new Scanner(System.in);
             Files.walk(p)
                 .forEach(path -> {
                     try {
@@ -84,8 +91,45 @@ public class ScanFiles {
                         System.err.println("Skipping: " + path);
                     }
                 });
+
             rm.printSummary();
             rm.printReport();
+
+            boolean run = true;
+            while(run){
+                System.out.println("Choose an action to perform: ");
+                System.out.println("(1) Export Report\n(2) Delete All Infected Files\n(3) Exit");
+                int choice = sc.nextInt();
+                switch (choice) {
+                    case 1:
+                        System.out.print("Do you want to export the report? (Y/n) ");
+                        if (sc.next().equalsIgnoreCase("y")) {
+                            System.out.println("Exporting Report to 'audit_log.txt'...");
+                            rm.exportReport();
+                            System.out.println("Exported successfully.");
+                        }
+                        break;
+
+                    case 2:
+                        System.out.print("Do you want to delete the infected files? (Y/n) ");
+                        if (sc.next().equalsIgnoreCase("y")) {
+                            System.out.println("Deleting Infected Files...");
+                            for (Path path : infectedFiles) {
+                                DeleteInfectedFile.deleteFile(path);
+                            }
+                            System.out.println("All infected files deleted successfully.");
+                        }
+                        break;
+
+                    case 3:
+                        run = false;
+                        break;
+                
+                    default:
+                        System.out.println("Invalid action! Please choose a vaild action to perform.");
+                        break;
+                }
+            }
         } catch (IOException e) {
             e.printStackTrace();
         }

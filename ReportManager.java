@@ -1,4 +1,8 @@
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -28,5 +32,14 @@ public class ReportManager {
         for (ScanResult r : results) {
             System.out.println(r);
         }
+    }
+
+    void exportReport() throws IOException {
+        BufferedWriter writer = Files.newBufferedWriter(Paths.get("audit_log.txt"));
+        for (ScanResult r : results) {
+            writer.write(r.toString());
+            writer.newLine();
+        }
+        writer.close();
     }
 }
